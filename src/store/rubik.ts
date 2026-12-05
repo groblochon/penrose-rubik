@@ -33,6 +33,12 @@ class RubikAnimationStore {
 
     completeSolve = (index: number) => {
         this.solvedIndex = index
+    }
+
+    // The solved cube goes back to shuffling and hands the token to the next
+    // cube around the triangle
+    releaseSolve = (index: number) => {
+        this.solvedIndex = null
 
         if(this.totalCubes > 0)
             this.nextToSolve = (index + 1) % this.totalCubes

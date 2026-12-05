@@ -16,6 +16,7 @@ const RESOLVE_TURN_SPEED = 12
 const MAX_RESOLVE_TURN_SPEED = 48
 const PAUSE_MIN = 0.15
 const PAUSE_EXTRA = 0.45
+const SOLVED_DWELL = 1.5
 const LAYER_TOLERANCE = 0.1
 
 const RUBIK_AXES: Array<RubikLayerMove['axis']> = [ 'x', 'y', 'z' ],
@@ -31,6 +32,7 @@ export interface EngineControl {
     isSolvedShown: boolean,
     paused: boolean,
     onSolved: () => void,
+    onRelease: () => void,
 }
 
 const pickRandom = <T,>(values: T[]): T => values[Math.floor(Math.random() * values.length)]
@@ -68,6 +70,7 @@ class MiniRubikEngine {
     private isResolving = false
     private pauseRemaining = 0.3
     private resolveSpeed = RESOLVE_TURN_SPEED
+    private dwellRemaining = SOLVED_DWELL
 
     constructor(size: number) {
         this.step = size / CUBIES_PER_SIDE
@@ -113,6 +116,9 @@ class MiniRubikEngine {
             return false
         }
 
+        if(control.paused)
+            return false
+
         if(this.queue.length) {
             this.startMove()
 
@@ -121,9 +127,21 @@ class MiniRubikEngine {
 
         if(this.isResolving) {
             this.isResolving = false
+            this.dwellRemaining = SOLVED_DWELL
             control.onSolved()
 
             return true
+        }
+
+        if(control.isSolvedShown) {
+            this.dwellRemaining -= delta
+
+            if(this.dwellRemaining <= 0) {
+                this.dwellRemaining = SOLVED_DWELL
+                control.onRelease()
+            }
+
+            return false
         }
 
         if(control.holdsToken) {
@@ -141,15 +159,13 @@ class MiniRubikEngine {
                 inverseMoves.forEach(move => this.queue.push(move))
                 this.completedStack = []
             }
-            else if(!control.isSolvedShown) {
+            else {
+                this.dwellRemaining = SOLVED_DWELL
                 control.onSolved()
             }
 
             return false
         }
-
-        if(control.isSolvedShown || control.paused)
-            return false
 
         this.pauseRemaining -= delta
 

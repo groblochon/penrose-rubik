@@ -82,6 +82,7 @@ const RubikCube = ({
             isSolvedShown: rubikAnimationStore.solvedIndex === index,
             paused: !rubikAnimationStore.isLooping,
             onSolved: () => rubikAnimationStore.completeSolve(index),
+            onRelease: () => rubikAnimationStore.releaseSolve(index),
         })
     })
 
