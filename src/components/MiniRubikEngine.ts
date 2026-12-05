@@ -3,15 +3,15 @@ import * as THREE from 'three'
 import type { RubikLayerMove } from 'store/rubik'
 
 
-// Face colours borrowed from joews/rubik-js, assigned like a real
+// Vivid palette of the Rubik's-penrose logo, assigned like a real
 // Rubik's cube: [red, orange] on X, [white, yellow] on Y, [green, blue] on Z
-const RUBIK_FACE_COLORS = [0xC41E3A, 0xFF5800, 0xFFFFFF, 0xFFD500, 0x009E60, 0x0051BA]
+const RUBIK_FACE_COLORS = [0xFF0000, 0xFF8C00, 0xFFFFFF, 0xFFFF00, 0x00FF00, 0x0000FF]
 
 const CUBIES_PER_SIDE = 3
-const CUBIE_GAP_RATIO = 0.14
+const CUBIE_GAP_RATIO = 0.08
 const LAYER_TURN = Math.PI / 2
-const LAYER_TURN_SPEED = 6
-const MOVES_PER_SHUFFLE = 3
+const LAYER_TURN_SPEED = 7
+const MOVES_PER_SHUFFLE = 6
 const LAYER_TOLERANCE = 0.1
 
 const RUBIK_AXES: Array<RubikLayerMove['axis']> = [ 'x', 'y', 'z' ],
@@ -20,14 +20,13 @@ const RUBIK_AXES: Array<RubikLayerMove['axis']> = [ 'x', 'y', 'z' ],
 
 const pickRandom = <T,>(values: T[]): T => values[Math.floor(Math.random() * values.length)]
 
-let sharedMaterials: THREE.MeshStandardMaterial[] | null = null
+// Unlit materials keep every face flat and vivid, like the logo
+let sharedMaterials: THREE.MeshBasicMaterial[] | null = null
 
 const getRubikMaterials = () => {
     if(!sharedMaterials) {
-        sharedMaterials = RUBIK_FACE_COLORS.map(color => new THREE.MeshStandardMaterial({
+        sharedMaterials = RUBIK_FACE_COLORS.map(color => new THREE.MeshBasicMaterial({
             color,
-            roughness: 0.6,
-            metalness: 0,
         }))
     }
 

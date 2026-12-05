@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback,
+         useEffect } from 'react'
 import { observer } from 'mobx-react-lite'
 import { List,
          ListItem,
@@ -74,9 +75,10 @@ const MaterialMenu = observer(({
             binding } = light.config;
     const { setColor } = material.controllers;
     const { setPrimaryColor, isRubikStyle, toggleRubikStyle } = uiStoreInstance;
-    const { isRunning } = rubikAnimationStore;
+    const { isRunning, isLooping, toggleLoop } = rubikAnimationStore;
     const { primary } = useTheme().palette;
     const actionColor = darken(0.25, primary);
+    const cubesTotal = 3 * cubesInSide - 3;
     const { setIntensity,
             setBrightness,
             setRotation,
@@ -93,6 +95,14 @@ const MaterialMenu = observer(({
     const handleShuffle = useCallback(() => {
         rubikAnimationStore.shuffle(3 * cubesInSide - 3)
     },[ cubesInSide ]);
+    const handleLoopToggle = useCallback(() => {
+        toggleLoop()
+    },[]);
+
+    useEffect(() => {
+        if(isRubikStyle && isLooping && !isRunning)
+            rubikAnimationStore.startLoop(cubesTotal)
+    },[ isRubikStyle, isLooping, isRunning, cubesTotal ]);
     const handleSolve = useCallback(() => {
         rubikAnimationStore.solve()
     },[]);
@@ -124,11 +134,19 @@ const MaterialMenu = observer(({
                     />
 
                     { isRubikStyle && (
+                        <>
+                        <ListItemCheckbox
+                            label='Endless shuffle & solve'
+                            align='center'
+                            checked={ isLooping }
+                            onChange={ handleLoopToggle }
+                        />
+
                         <ActionsListItem>
                             <Button
                                 size='small'
                                 variant='outlined'
-                                disabled={ isRunning }
+                                disabled={ isLooping || isRunning }
                                 onClick={ handleShuffle }
                                 sx={{
                                     color: actionColor,
@@ -144,7 +162,7 @@ const MaterialMenu = observer(({
                             <Button
                                 size='small'
                                 variant='outlined'
-                                disabled={ isRunning }
+                                disabled={ isLooping || isRunning }
                                 onClick={ handleSolve }
                                 sx={{
                                     color: actionColor,
@@ -158,6 +176,7 @@ const MaterialMenu = observer(({
                                 Solve
                             </Button>
                         </ActionsListItem>
+                        </>
                     )}
 
                     <ListItemColorInput

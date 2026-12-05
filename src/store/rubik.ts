@@ -25,17 +25,35 @@ class RubikAnimationStore {
     isRunning = false
     currentIndex: number | null = null
     mode: 'shuffle' | 'solve' | null = null
+    isLooping = true
 
     private plan: number[] = []
     private planCursor = 0
     private history: RubikCubeMoves[] = []
+    private lastTotalCubes = 0
 
     constructor() {
         makeAutoObservable(this)
     }
 
+    // Keeps alternating shuffle -> solve -> shuffle forever, around the triangle
+    startLoop(totalCubes: number) {
+        this.lastTotalCubes = totalCubes
+
+        if(this.isRunning || totalCubes < 1)
+            return
+
+        this.shuffle(totalCubes)
+    }
+
+    toggleLoop() {
+        this.isLooping = !this.isLooping
+    }
+
     // Visits every cube once, around the triangle
     shuffle(totalCubes: number) {
+        this.lastTotalCubes = totalCubes
+
         if(this.isRunning || totalCubes < 1)
             return
 
@@ -74,14 +92,26 @@ class RubikAnimationStore {
 
         if(this.planCursor < this.plan.length) {
             this.currentIndex = this.plan[this.planCursor]
+            return
         }
-        else {
-            this.plan = []
-            this.planCursor = 0
-            this.currentIndex = null
-            this.mode = null
-            this.isRunning = false
-        }
+
+        this.plan = []
+        this.planCursor = 0
+        this.currentIndex = null
+        this.mode = null
+        this.isRunning = false
+
+        this.continueLoop()
+    }
+
+    private continueLoop() {
+        if(!this.isLooping || !this.lastTotalCubes)
+            return
+
+        if(this.history.length)
+            this.solve()
+        else
+            this.shuffle(this.lastTotalCubes)
     }
 
     private startSequence() {

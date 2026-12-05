@@ -21,10 +21,6 @@ import type { GeometryConfig,
               NumberLike } from 'react-penrose-triangle/dist/types'
 
 
-// The package's default spot intensity (12.5) saturates plain coloured
-// materials (e.g. green clips to cyan), so it is toned down in rubik mode
-const RUBIK_LIGHT_SCALE = 0.25
-
 interface RubikTriangleProps {
     cubesInSide: number,
     gapRatio: number,
@@ -154,10 +150,7 @@ const RubikPenroseTriangle = observer(({
             <Canvas style={{ height: '100%', width: '100%' }}>
                 <OrthographicCamera makeDefault zoom={ zoom } position={ [0, 0, 100] }/>
                 <ambientLight intensity={ brightness }/>
-                <directionalLight
-                    intensity={ intensity * (isRubik ? RUBIK_LIGHT_SCALE : 1) }
-                    position={ [...lightPosition, elevation] }
-                />
+                <directionalLight intensity={ intensity } position={ [...lightPosition, elevation] }/>
 
                 <RubikTriangle {...{
                     cubesInSide,
