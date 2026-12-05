@@ -1,9 +1,13 @@
 import { useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { List,
+         ListItem,
+         Button,
          Box } from '@mui/material'
 import BrushIcon from '@mui/icons-material/Brush'
 import styled from 'styled-components'
+import { useTheme } from 'styled-components'
+import { darken } from 'polished'
 
 import ExpandableCard from 'components/atoms/ExpandableCard'
 import LightPositionController from 'components/LightPositionController'
@@ -11,6 +15,7 @@ import { ListItemSlider,
          ListItemCheckbox,
          ListItemColorInput } from 'components/atoms/StyledControllers'
 import { uiStoreInstance } from 'store/ui'
+import { rubikAnimationStore } from 'store/rubik'
 
 import type { MaterialMenuProps } from 'interfaces/components'
 
@@ -44,6 +49,12 @@ const FlexFadeInList = styled(List)<{ $isFirst?: boolean }>(({ $isFirst, theme }
     },
 }));
 
+const ActionsListItem = styled(ListItem)({
+    justifyContent: 'center',
+    gap: '12px',
+    minWidth: '100px',
+});
+
 const MaterialMenu = observer(({
     geometry,
     material,
@@ -53,7 +64,8 @@ const MaterialMenu = observer(({
     controllerStyles
 }: MaterialMenuProps
 ) => {
-    const { rotation: geometryRotation } = geometry.config;
+    const { rotation: geometryRotation,
+            cubesInSide } = geometry.config;
     const { color } = material.config;
     const { intensity,
             brightness,
@@ -62,6 +74,9 @@ const MaterialMenu = observer(({
             binding } = light.config;
     const { setColor } = material.controllers;
     const { setPrimaryColor, isRubikStyle, toggleRubikStyle } = uiStoreInstance;
+    const { isRunning } = rubikAnimationStore;
+    const { primary } = useTheme().palette;
+    const actionColor = darken(0.25, primary);
     const { setIntensity,
             setBrightness,
             setRotation,
@@ -74,6 +89,12 @@ const MaterialMenu = observer(({
     },[]);
     const handleRubikToggle = useCallback(() => {
         toggleRubikStyle()
+    },[]);
+    const handleShuffle = useCallback(() => {
+        rubikAnimationStore.shuffle(3 * cubesInSide - 3)
+    },[ cubesInSide ]);
+    const handleSolve = useCallback(() => {
+        rubikAnimationStore.solve()
     },[]);
     const handleElevationChange = useCallback((_e: any, value: number | number[]) => {
         setElevation(value as number)
@@ -101,6 +122,43 @@ const MaterialMenu = observer(({
                         checked={ isRubikStyle }
                         onChange={ handleRubikToggle }
                     />
+
+                    { isRubikStyle && (
+                        <ActionsListItem>
+                            <Button
+                                size='small'
+                                variant='outlined'
+                                disabled={ isRunning }
+                                onClick={ handleShuffle }
+                                sx={{
+                                    color: actionColor,
+                                    borderColor: actionColor,
+                                    '&:hover': {
+                                        borderColor: actionColor,
+                                        backgroundColor: 'transparent',
+                                    },
+                                }}
+                            >
+                                Shuffle
+                            </Button>
+                            <Button
+                                size='small'
+                                variant='outlined'
+                                disabled={ isRunning }
+                                onClick={ handleSolve }
+                                sx={{
+                                    color: actionColor,
+                                    borderColor: actionColor,
+                                    '&:hover': {
+                                        borderColor: actionColor,
+                                        backgroundColor: 'transparent',
+                                    },
+                                }}
+                            >
+                                Solve
+                            </Button>
+                        </ActionsListItem>
+                    )}
 
                     <ListItemColorInput
                         label='Color'

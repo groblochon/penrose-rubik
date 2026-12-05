@@ -1,4 +1,5 @@
 import { memo,
+         useMemo,
          useRef } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
@@ -47,26 +48,46 @@ const RubikTriangle = memo(({
 
     useAutoRotation()
 
+    // Corner cubes are rendered once per adjoining side: group them under
+    // one sequence index so they animate as a single cube around the triangle
+    const cubePlacements = useMemo(() => {
+        const positionIndices = new Map<string, number>(),
+              placements: Array<{ key: string, x: number, y: number, index: number }> = []
+
+        cubeCenters.forEach(line => line.forEach(({ x, y }) => {
+            const key = x + '|' + y
+
+            let sequenceIndex = positionIndices.get(key)
+
+            if(sequenceIndex === undefined) {
+                sequenceIndex = positionIndices.size
+                positionIndices.set(key, sequenceIndex)
+            }
+
+            placements.push({ key, x, y, index: sequenceIndex })
+        }))
+
+        return placements
+    }, [ cubeCenters ])
+
+    const cubesTotal = cubePlacements.length
+
     return (
         <group rotation={ [0, 0, -degToRad(rotation)] }>
             <group position={ [0, triangleShiftY * diameter, 0] }>
-                { cubeCenters.map((line, lineIdx) => line.map(({ x, y }, idx) => {
-                    const cubesTotal = cubeCenters.length * line.length,
-                          cubeIndex = (lineIdx * line.length) + idx
-
-                    return (
-                        <RubikCube key={ 'cube_' + cubeIndex } {...{
-                            order: cubeIndex + 1,
-                            size: cubeSize,
-                            positionX: x,
-                            positionY: y,
-                            isLast: cubeIndex === cubesTotal - 1,
-                            isInverted,
-                            isRubik,
-                            color,
-                        }}/>
-                    )
-                }))}
+                { cubePlacements.map(({ key, x, y, index }, idx) => (
+                    <RubikCube key={ key + '_' + idx } {...{
+                        index,
+                        order: idx + 1,
+                        size: cubeSize,
+                        positionX: x,
+                        positionY: y,
+                        isLast: idx === cubesTotal - 1,
+                        isInverted,
+                        isRubik,
+                        color,
+                    }}/>
+                ))}
             </group>
         </group>
     )

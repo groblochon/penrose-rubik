@@ -11,8 +11,12 @@ import { cubeRotationY } from 'react-penrose-triangle/dist/util/magicNumbers.js'
 import { degToRad,
          arraify } from 'react-penrose-triangle/dist/util/index.js'
 
+import { rubikAnimationStore } from 'store/rubik'
+import type { RubikMove } from 'store/rubik'
+
 
 interface RubikCubeProps {
+    index?: number,
     order?: number,
     positionX?: number,
     positionY?: number,
@@ -24,13 +28,21 @@ interface RubikCubeProps {
     color?: string,
 }
 
-// Face colours borrowed from joews/rubik-js:
-// [red, green, blue, orange, yellow, white]
-const RUBIK_FACE_COLORS = [0xC41E3A, 0x009E60, 0x0051BA, 0xFF5800, 0xFFD500, 0xFFFFFF]
+// Face colours borrowed from joews/rubik-js, assigned like a real
+// Rubik's cube: [red, orange] on X, [white, yellow] on Y, [green, blue] on Z
+const RUBIK_FACE_COLORS = [0xC41E3A, 0xFF5800, 0xFFFFFF, 0xFFD500, 0x009E60, 0x0051BA]
 
 const STICKERS_PER_SIDE = 3
 const FULL_SPIN = Math.PI * 2
-const SPIN_SPEED = Math.PI * 3
+const TWIRL_SPEED = Math.PI * 3
+const SEQUENCE_SPEED = Math.PI
+const QUARTER_TURN = Math.PI / 2
+
+interface SequenceState {
+    axis: RubikMove['axis'],
+    direction: number,
+    remaining: number,
+}
 
 const addRoundedRect = (context: CanvasRenderingContext2D,
                         x: number,
@@ -57,7 +69,7 @@ const createStickerTexture = (faceColor: number) => {
     context.fillStyle = '#111111'
     context.fillRect(0, 0, canvasSize, canvasSize)
 
-    const gap = canvasSize * 0.06,
+    const gap = canvasSize * 0.05,
           stickerSize = (canvasSize - gap * (STICKERS_PER_SIDE + 1)) / STICKERS_PER_SIDE,
           radius = stickerSize * 0.18
 
@@ -87,8 +99,8 @@ const getRubikMaterials = () => {
     if(!rubikMaterialsCache) {
         rubikMaterialsCache = RUBIK_FACE_COLORS.map(faceColor => new THREE.MeshStandardMaterial({
             map: createStickerTexture(faceColor),
-            roughness: 0.35,
-            metalness: 0.05,
+            roughness: 0.55,
+            metalness: 0,
         }))
     }
 
@@ -96,6 +108,7 @@ const getRubikMaterials = () => {
 }
 
 const RubikCube = ({
+    index = 0,
     order = 1,
     positionX = 0,
     positionY = 0,
@@ -108,7 +121,8 @@ const RubikCube = ({
 }: RubikCubeProps) => {
     const groupRef = useRef<THREE.Group>(null),
           spinnerRef = useRef<THREE.Group>(null),
-          remainingSpin = useRef(0)
+          remainingSpin = useRef(0),
+          sequenceRef = useRef<SequenceState | null>(null)
 
     const cubeGeometry = useCubeGeometry(size, !isRotating && isLast, isInverted)
 
@@ -117,23 +131,54 @@ const RubikCube = ({
     useFrame((_state, delta) => {
         const spinner = spinnerRef.current
 
-        if(!spinner || !remainingSpin.current)
+        if(!spinner)
             return
 
-        const step = Math.min(remainingSpin.current, SPIN_SPEED * delta)
+        if(sequenceRef.current) {
+            const { axis, direction } = sequenceRef.current,
+                  step = Math.min(sequenceRef.current.remaining, SEQUENCE_SPEED * delta)
 
-        spinner.rotation.y += step
-        remainingSpin.current -= step
+            spinner.rotation[axis] += direction * step
+            sequenceRef.current.remaining -= step
 
-        if(remainingSpin.current <= 0.0001) {
-            remainingSpin.current = 0
-            spinner.rotation.y = 0
+            if(sequenceRef.current.remaining <= 0.0001) {
+                sequenceRef.current = null
+                rubikAnimationStore.completeCurrent()
+            }
+
+            return
+        }
+
+        if(remainingSpin.current > 0) {
+            const step = Math.min(remainingSpin.current, TWIRL_SPEED * delta)
+
+            spinner.rotation.y += step
+            remainingSpin.current -= step
+
+            if(remainingSpin.current <= 0.0001) {
+                remainingSpin.current = 0
+                spinner.rotation.y = 0
+            }
+
+            return
+        }
+
+        const move = rubikAnimationStore.current
+
+        if(move && move.index === index) {
+            sequenceRef.current = {
+                axis: move.axis,
+                direction: move.turns < 0 ? -1 : 1,
+                remaining: Math.abs(move.turns) * QUARTER_TURN,
+            }
         }
     })
 
     const handleTwirl = useCallback((event: ThreeEvent<MouseEvent>) => {
         event.stopPropagation()
-        remainingSpin.current = FULL_SPIN
+
+        if(!sequenceRef.current)
+            remainingSpin.current = FULL_SPIN
     },[])
 
     const rubikMaterials = useMemo(() => isRubik
