@@ -1,5 +1,4 @@
-import { useCallback,
-         memo } from 'react'
+import { useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { List,
          Box } from '@mui/material'
@@ -45,7 +44,7 @@ const FlexFadeInList = styled(List)<{ $isFirst?: boolean }>(({ $isFirst, theme }
     },
 }));
 
-const MaterialMenu = memo(({
+const MaterialMenu = observer(({
     geometry,
     material,
     light,
@@ -161,4 +160,4 @@ const MaterialMenu = memo(({
     );  
 })
 
-export default observer(MaterialMenu)
+export default MaterialMenu
