@@ -1,0 +1,149 @@
+import { memo,
+         useRef } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { OrthographicCamera } from '@react-three/drei'
+import { observer } from 'mobx-react-lite'
+import { defaultValues } from 'react-penrose-triangle'
+
+import RubikCube from 'components/RubikCube'
+
+import { useCubesData,
+         useElementSizes,
+         useTriangleRotation } from 'react-penrose-triangle/dist/util/hooks.js'
+import { zoomCoefficient,
+         triangleShiftY } from 'react-penrose-triangle/dist/util/magicNumbers.js'
+import { degToRad } from 'react-penrose-triangle/dist/util/index.js'
+
+import type { GeometryConfig,
+              MaterialConfig,
+              LightConfig,
+              NumberLike } from 'react-penrose-triangle/dist/types'
+
+
+interface RubikTriangleProps {
+    cubesInSide: number,
+    gapRatio: number,
+    diameter: number,
+    rotation: number,
+    isInverted: boolean,
+    isRubik: boolean,
+    color: string,
+    useAutoRotation: () => void,
+}
+
+const RubikTriangle = memo(({
+    cubesInSide,
+    gapRatio,
+    diameter,
+    rotation,
+    isInverted,
+    isRubik,
+    color,
+    useAutoRotation,
+}: RubikTriangleProps
+) => {
+    const { cubeCenters,
+            cubeSize } = useCubesData({ cubesInSide, gapRatio, diameter, isInverted })
+
+    useAutoRotation()
+
+    return (
+        <group rotation={ [0, 0, -degToRad(rotation)] }>
+            <group position={ [0, triangleShiftY * diameter, 0] }>
+                { cubeCenters.map((line, lineIdx) => line.map(({ x, y }, idx) => {
+                    const cubesTotal = cubeCenters.length * line.length,
+                          cubeIndex = (lineIdx * line.length) + idx
+
+                    return (
+                        <RubikCube key={ 'cube_' + cubeIndex } {...{
+                            order: cubeIndex + 1,
+                            size: cubeSize,
+                            positionX: x,
+                            positionY: y,
+                            isLast: cubeIndex === cubesTotal - 1,
+                            isInverted,
+                            isRubik,
+                            color,
+                        }}/>
+                    )
+                }))}
+            </group>
+        </group>
+    )
+});
+
+type Optional<T extends object> = {
+    [K in keyof T]?: T[K];
+}
+
+interface RubikPenroseTriangleProps {
+    geometry?: Optional<GeometryConfig>,
+    material?: Optional<MaterialConfig>,
+    light?: Optional<LightConfig>,
+    isRubik: boolean,
+    setRotation?: (value: NumberLike) => void,
+}
+
+const RubikPenroseTriangle = observer(({
+    geometry = {},
+    material = {},
+    light = {},
+    isRubik,
+    setRotation,
+}: RubikPenroseTriangleProps
+) => {
+    const { cubesInSide,
+            gapRatio,
+            diameter,
+            rotation,
+            rotationSpeed,
+            isRotating,
+            isInverted } = { ...defaultValues.geometry, ...geometry }
+
+    const { color } = { ...defaultValues.material, ...material }
+
+    const { elevation,
+            rotation: lightRotation,
+            binding,
+            brightness,
+            intensity } = { ...defaultValues.light, ...light }
+
+    const parentRef = useRef<HTMLDivElement>(null)
+
+    const { width,
+            height } = useElementSizes(parentRef)
+
+    const zoom = Math.min(width, height) * zoomCoefficient
+
+    const [useAutoRotation, geometryRotation, lightPosition] = useTriangleRotation({
+        setRotation,
+        rotation,
+        rotationSpeed,
+        isRotating,
+        lightRotation,
+        binding,
+    })
+
+    return (
+        <div style={{ height: '100%', width: '100%' }} ref={ parentRef }>
+            <Canvas style={{ height: '100%', width: '100%' }}>
+                <OrthographicCamera makeDefault zoom={ zoom } position={ [0, 0, 100] }/>
+                <ambientLight intensity={ brightness }/>
+                <directionalLight intensity={ intensity } position={ [...lightPosition, elevation] }/>
+
+                <RubikTriangle {...{
+                    cubesInSide,
+                    gapRatio,
+                    diameter,
+                    isInverted,
+                    rotation: geometryRotation,
+                    isRubik,
+                    color,
+                    useAutoRotation,
+                }}/>
+            </Canvas>
+        </div>
+    )
+})
+
+export default RubikPenroseTriangle

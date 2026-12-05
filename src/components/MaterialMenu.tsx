@@ -1,5 +1,6 @@
 import { useCallback,
          memo } from 'react'
+import { observer } from 'mobx-react-lite'
 import { List,
          Box } from '@mui/material'
 import BrushIcon from '@mui/icons-material/Brush'
@@ -61,7 +62,7 @@ const MaterialMenu = memo(({
             elevation,
             binding } = light.config;
     const { setColor } = material.controllers;
-    const { setPrimaryColor } = uiStoreInstance;
+    const { setPrimaryColor, isRubikStyle, toggleRubikStyle } = uiStoreInstance;
     const { setIntensity,
             setBrightness,
             setRotation,
@@ -71,6 +72,9 @@ const MaterialMenu = memo(({
     const handleColorChange = useCallback((newValue: string) => {
         setColor(newValue)
         setPrimaryColor(newValue)
+    },[]);
+    const handleRubikToggle = useCallback(() => {
+        toggleRubikStyle()
     },[]);
     const handleElevationChange = useCallback((_e: any, value: number | number[]) => {
         setElevation(value as number)
@@ -91,6 +95,13 @@ const MaterialMenu = memo(({
         >
             <FlexContainer>
                 <FlexFadeInList $isFirst>
+
+                    <ListItemCheckbox
+                        label='Rubik stickers'
+                        align='center'
+                        checked={ isRubikStyle }
+                        onChange={ handleRubikToggle }
+                    />
 
                     <ListItemColorInput
                         label='Color'
@@ -150,4 +161,4 @@ const MaterialMenu = memo(({
     );  
 })
 
-export default MaterialMenu
+export default observer(MaterialMenu)
