@@ -2,13 +2,9 @@ import { useCallback,
          useEffect } from 'react'
 import { observer } from 'mobx-react-lite'
 import { List,
-         ListItem,
-         Button,
          Box } from '@mui/material'
 import BrushIcon from '@mui/icons-material/Brush'
 import styled from 'styled-components'
-import { useTheme } from 'styled-components'
-import { darken } from 'polished'
 
 import ExpandableCard from 'components/atoms/ExpandableCard'
 import LightPositionController from 'components/LightPositionController'
@@ -50,12 +46,6 @@ const FlexFadeInList = styled(List)<{ $isFirst?: boolean }>(({ $isFirst, theme }
     },
 }));
 
-const ActionsListItem = styled(ListItem)({
-    justifyContent: 'center',
-    gap: '12px',
-    minWidth: '100px',
-});
-
 const MaterialMenu = observer(({
     geometry,
     material,
@@ -75,9 +65,7 @@ const MaterialMenu = observer(({
             binding } = light.config;
     const { setColor } = material.controllers;
     const { setPrimaryColor, isRubikStyle, toggleRubikStyle } = uiStoreInstance;
-    const { isRunning, isLooping, toggleLoop } = rubikAnimationStore;
-    const { primary } = useTheme().palette;
-    const actionColor = darken(0.25, primary);
+    const { isLooping, toggleLoop } = rubikAnimationStore;
     const cubesTotal = 3 * cubesInSide - 3;
     const { setIntensity,
             setBrightness,
@@ -92,20 +80,14 @@ const MaterialMenu = observer(({
     const handleRubikToggle = useCallback(() => {
         toggleRubikStyle()
     },[]);
-    const handleShuffle = useCallback(() => {
-        rubikAnimationStore.shuffle(3 * cubesInSide - 3)
-    },[ cubesInSide ]);
     const handleLoopToggle = useCallback(() => {
         toggleLoop()
     },[]);
 
     useEffect(() => {
-        if(isRubikStyle && isLooping && !isRunning)
+        if(isRubikStyle && isLooping)
             rubikAnimationStore.startLoop(cubesTotal)
-    },[ isRubikStyle, isLooping, isRunning, cubesTotal ]);
-    const handleSolve = useCallback(() => {
-        rubikAnimationStore.solve()
-    },[]);
+    },[ isRubikStyle, isLooping, cubesTotal ]);
     const handleElevationChange = useCallback((_e: any, value: number | number[]) => {
         setElevation(value as number)
     },[]);
@@ -134,49 +116,12 @@ const MaterialMenu = observer(({
                     />
 
                     { isRubikStyle && (
-                        <>
                         <ListItemCheckbox
                             label='Endless shuffle & solve'
                             align='center'
                             checked={ isLooping }
                             onChange={ handleLoopToggle }
                         />
-
-                        <ActionsListItem>
-                            <Button
-                                size='small'
-                                variant='outlined'
-                                disabled={ isLooping || isRunning }
-                                onClick={ handleShuffle }
-                                sx={{
-                                    color: actionColor,
-                                    borderColor: actionColor,
-                                    '&:hover': {
-                                        borderColor: actionColor,
-                                        backgroundColor: 'transparent',
-                                    },
-                                }}
-                            >
-                                Shuffle
-                            </Button>
-                            <Button
-                                size='small'
-                                variant='outlined'
-                                disabled={ isLooping || isRunning }
-                                onClick={ handleSolve }
-                                sx={{
-                                    color: actionColor,
-                                    borderColor: actionColor,
-                                    '&:hover': {
-                                        borderColor: actionColor,
-                                        backgroundColor: 'transparent',
-                                    },
-                                }}
-                            >
-                                Solve
-                            </Button>
-                        </ActionsListItem>
-                        </>
                     )}
 
                     <ListItemColorInput

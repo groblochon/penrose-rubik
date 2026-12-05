@@ -76,31 +76,12 @@ const RubikCube = ({
         if(!engine)
             return
 
-        engine.update(delta, spinner)
-
-        if(rubikAnimationStore.currentIndex === index) {
-            if(!engine.isClaimed && !engine.isBusy) {
-                engine.isClaimed = true
-
-                if(rubikAnimationStore.mode === 'shuffle') {
-                    const moves = engine.randomShuffleMoves()
-
-                    rubikAnimationStore.recordMoves(index, moves)
-                    moves.forEach(move => engine.enqueue(move))
-                }
-                else if(rubikAnimationStore.mode === 'solve') {
-                    const moves = rubikAnimationStore.consumeSolveMoves(index)
-
-                    if(moves)
-                        engine.enqueueInverse(moves)
-                }
-            }
-
-            if(engine.isClaimed && !engine.isBusy) {
-                engine.isClaimed = false
-                rubikAnimationStore.completeCube()
-            }
-        }
+        engine.update(delta, spinner, {
+            holdsToken: rubikAnimationStore.nextToSolve === index,
+            isSolvedShown: rubikAnimationStore.solvedIndex === index,
+            paused: !rubikAnimationStore.isLooping,
+            onSolved: () => rubikAnimationStore.completeSolve(index),
+        })
     })
 
     const handleTwirl = useCallback((event: ThreeEvent<MouseEvent>) => {

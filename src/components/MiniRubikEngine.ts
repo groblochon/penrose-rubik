@@ -10,13 +10,27 @@ const RUBIK_FACE_COLORS = [0xFF0000, 0xFF8C00, 0xFFFFFF, 0xFFFF00, 0x00FF00, 0x0
 const CUBIES_PER_SIDE = 3
 const CUBIE_GAP_RATIO = 0.08
 const LAYER_TURN = Math.PI / 2
-const LAYER_TURN_SPEED = 7
-const MOVES_PER_SHUFFLE = 6
+const SHUFFLE_TURN_SPEED = 6
+const RESOLVE_TURN_SPEED = 12
+const MAX_RESOLVE_TURN_SPEED = 48
+const PAUSE_MIN = 0.15
+const PAUSE_EXTRA = 0.45
 const LAYER_TOLERANCE = 0.1
 
 const RUBIK_AXES: Array<RubikLayerMove['axis']> = [ 'x', 'y', 'z' ],
       RUBIK_LAYERS: Array<RubikLayerMove['layer']> = [ -1, 0, 1 ],
       RUBIK_DIRECTIONS = [ -1, 1 ]
+
+interface QueueMove extends RubikLayerMove {
+    record: boolean,
+}
+
+export interface EngineControl {
+    holdsToken: boolean,
+    isSolvedShown: boolean,
+    paused: boolean,
+    onSolved: () => void,
+}
 
 const pickRandom = <T,>(values: T[]): T => values[Math.floor(Math.random() * values.length)]
 
@@ -37,15 +51,19 @@ const snapToGrid = (value: number, step: number) => Math.round(value / step) * s
 
 // Port of the move engine of joews/rubik.js, scoped to one 3x3x3 cube:
 // a layer of cubies is attached to a pivot, rotated a quarter turn,
-// then detached with its rubikPosition updated
+// then detached with its rubikPosition updated. Every cube shuffles
+// on its own; the designated cube replays its moves backwards to resolve.
 class MiniRubikEngine {
     readonly cubies: THREE.Mesh[] = []
-    isClaimed = false
 
     private readonly step: number
     private readonly pivot = new THREE.Group()
-    private queue: RubikLayerMove[] = []
-    private active: { axis: RubikLayerMove['axis'], direction: number } | null = null
+    private queue: QueueMove[] = []
+    private completedStack: RubikLayerMove[] = []
+    private active: QueueMove | null = null
+    private isResolving = false
+    private pauseRemaining = 0.3
+    private resolveSpeed = RESOLVE_TURN_SPEED
 
     constructor(size: number) {
         this.step = size / CUBIES_PER_SIDE
@@ -73,65 +91,76 @@ class MiniRubikEngine {
         }
     }
 
-    get isBusy() {
-        return !!this.active || this.queue.length > 0
-    }
+    // Returns true when a move has just completed
+    update(delta: number, spinner: THREE.Group, control: EngineControl): boolean {
+        if(this.active) {
+            this.advance(delta, spinner)
 
-    randomShuffleMoves(): RubikLayerMove[] {
-        const moves: RubikLayerMove[] = []
-
-        for(let moveIndex = 0; moveIndex < MOVES_PER_SHUFFLE; moveIndex++) {
-            moves.push({
-                axis: pickRandom(RUBIK_AXES),
-                layer: pickRandom(RUBIK_LAYERS),
-                direction: pickRandom(RUBIK_DIRECTIONS),
-            })
+            return false
         }
 
-        return moves
-    }
-
-    enqueue(move: RubikLayerMove) {
-        this.queue.push(move)
-    }
-
-    enqueueInverse(moves: RubikLayerMove[]) {
-        const reversedMoves = [ ...moves ].reverse()
-
-        reversedMoves.forEach(move => {
-            this.enqueue({ ...move, direction: -move.direction })
-        })
-    }
-
-    // Advances the current layer turn; returns true when a move has just completed
-    update(delta: number, spinner: THREE.Group): boolean {
-        if(!this.active && this.queue.length)
+        if(this.queue.length) {
             this.startMove(spinner)
 
-        if(!this.active)
             return false
+        }
 
-        const { axis, direction } = this.active,
-              pivot = this.pivot
-
-        pivot.rotation[axis] += direction * LAYER_TURN_SPEED * delta
-
-        const overshoot = (pivot.rotation[axis] - direction * LAYER_TURN) * direction
-
-        if(overshoot >= 0) {
-            pivot.rotation[axis] = direction * LAYER_TURN
-            this.finishMove(spinner)
+        if(this.isResolving) {
+            this.isResolving = false
+            control.onSolved()
 
             return true
         }
 
+        if(control.holdsToken) {
+            if(this.completedStack.length) {
+                this.isResolving = true
+                this.resolveSpeed = Math.min(
+                    MAX_RESOLVE_TURN_SPEED,
+                    Math.max(RESOLVE_TURN_SPEED, this.completedStack.length * 1.2),
+                )
+
+                const inverseMoves = [ ...this.completedStack ]
+                    .reverse()
+                    .map(move => ({ ...move, direction: -move.direction, record: false }))
+
+                inverseMoves.forEach(move => this.queue.push(move))
+                this.completedStack = []
+            }
+            else if(!control.isSolvedShown) {
+                control.onSolved()
+            }
+
+            return false
+        }
+
+        if(control.isSolvedShown || control.paused)
+            return false
+
+        this.pauseRemaining -= delta
+
+        if(this.pauseRemaining > 0)
+            return false
+
+        this.queue.push(this.randomMove())
+        this.pauseRemaining = PAUSE_MIN + Math.random() * PAUSE_EXTRA
+
         return false
+    }
+
+    private randomMove(): QueueMove {
+        return {
+            axis: pickRandom(RUBIK_AXES),
+            layer: pickRandom(RUBIK_LAYERS),
+            direction: pickRandom(RUBIK_DIRECTIONS),
+            record: true,
+        }
     }
 
     private startMove(spinner: THREE.Group) {
         const move = this.queue.shift()!
 
-        this.active = { axis: move.axis, direction: move.direction }
+        this.active = move
 
         this.pivot.rotation.set(0, 0, 0)
         this.pivot.updateMatrixWorld()
@@ -147,6 +176,29 @@ class MiniRubikEngine {
             if(Math.abs(rubikPosition[move.axis] - layerCoord) <= this.step * LAYER_TOLERANCE)
                 this.pivot.attach(cubie)
         })
+    }
+
+    private advance(delta: number, spinner: THREE.Group) {
+        const move = this.active!,
+              speed = move.record ? SHUFFLE_TURN_SPEED : this.resolveSpeed
+
+        this.pivot.rotation[move.axis] += move.direction * speed * delta
+
+        const overshoot = (this.pivot.rotation[move.axis] - move.direction * LAYER_TURN) * move.direction
+
+        if(overshoot >= 0) {
+            this.pivot.rotation[move.axis] = move.direction * LAYER_TURN
+            this.finishMove(spinner)
+
+            if(move.record)
+                this.completedStack.push({
+                    axis: move.axis,
+                    layer: move.layer,
+                    direction: move.direction,
+                })
+
+            this.active = null
+        }
     }
 
     private finishMove(spinner: THREE.Group) {
