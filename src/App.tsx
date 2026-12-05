@@ -40,14 +40,11 @@ const Background = styled<any,{ $isLandscape: boolean }>(Box)(({ $isLandscape })
 
 const App = observer(() => {
     const isLandscape = useResponsiveBackground();
-    // The triangle stays upright so the logo colour arrangement (white top,
-    // red right, blue left) always matches the screen; manual rotation
-    // remains available from the geometry menu
     const { props,
             config,
             geometry,
             material,
-            light } = usePenroseTriangle({ geometry: { cubesInSide: CUBES_IN_SIDE, isRotating: false } });
+            light } = usePenroseTriangle({ geometry: { cubesInSide: CUBES_IN_SIDE } });
 
     return (
         <ThemeProvider theme={ uiStoreInstance.theme }>
