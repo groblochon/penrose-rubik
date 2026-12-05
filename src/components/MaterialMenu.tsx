@@ -109,7 +109,7 @@ const MaterialMenu = observer(({
                 <FlexFadeInList $isFirst>
 
                     <ListItemCheckbox
-                        label='Rubik stickers'
+                        label='Rubik stickers · build 9519faa'
                         align='center'
                         checked={ isRubikStyle }
                         onChange={ handleRubikToggle }
