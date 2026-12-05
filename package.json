@@ -26,11 +26,13 @@
     "react-penrose-triangle": "^1.0.7",
     "react-syntax-highlighter": "^15.5.0",
     "styled-components": "^6.1.12",
+    "three": "^0.168.0",
     "use-deep-compare": "^1.3.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
+    "@types/three": "^0.168.0",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@typescript-eslint/eslint-plugin": "^6.0.0",
     "@typescript-eslint/parser": "^6.0.0",

@@ -1,12 +1,12 @@
 import styled,
        { ThemeProvider } from 'styled-components'
 import { Box } from '@mui/material'
-import { PenroseTriangle,
-         usePenroseTriangle,
+import { usePenroseTriangle,
          observer } from 'react-penrose-triangle'
 
 import MenuController from 'components/MenuController'
 import TriangleContainer from 'components/TriangleContainer'
+import RubikPenroseTriangle from 'components/RubikPenroseTriangle'
 import GlobalStyles from 'styles/global'
 
 import { useResponsiveBackground } from 'util/hooks'
@@ -14,6 +14,8 @@ import { useResponsiveBackground } from 'util/hooks'
 import { uiStoreInstance } from 'store/ui'
 
 import backgroundImageUrl from '/house-of-stairs.jpg'
+
+const CUBES_IN_SIDE = 4
 
 const Background = styled<any,{ $isLandscape: boolean }>(Box)(({ $isLandscape }) => ({
     width: '100vw',
@@ -42,7 +44,7 @@ const App = observer(() => {
             config,
             geometry,
             material,
-            light } = usePenroseTriangle();
+            light } = usePenroseTriangle({ geometry: { cubesInSide: CUBES_IN_SIDE } });
 
     return (
         <ThemeProvider theme={ uiStoreInstance.theme }>
@@ -50,7 +52,7 @@ const App = observer(() => {
             <Background $isLandscape={ isLandscape }>
 
                 <TriangleContainer {...{ config }}>
-                    <PenroseTriangle {...props }/>
+                    <RubikPenroseTriangle {...{ ...props, isRubik: uiStoreInstance.isRubikStyle }}/>
                 </TriangleContainer>
 
                 <MenuController {...{ geometry, material, light }}/>

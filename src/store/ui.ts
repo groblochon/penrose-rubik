@@ -7,6 +7,7 @@ import { defaultValues } from 'react-penrose-triangle'
 
 class UIStore {
     theme: BaseTheme = lightTheme
+    isRubikStyle: boolean = true
     
     constructor() {
         makeAutoObservable(this)
@@ -17,12 +18,16 @@ class UIStore {
         return this.theme.type === ThemeEnum.light
     }
 
-    toggleTheme() {
+    toggleTheme = () => {
         this.theme = this.isLightTheme ? darkTheme : lightTheme
     }
 
     setPrimaryColor = (color: string) => {
         this.theme.palette.primary = color
+    }
+
+    toggleRubikStyle = () => {
+        this.isRubikStyle = !this.isRubikStyle
     }
 }
 

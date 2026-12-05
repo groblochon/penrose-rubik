@@ -1,5 +1,6 @@
 import { useCallback,
-         memo } from 'react'
+         useEffect } from 'react'
+import { observer } from 'mobx-react-lite'
 import { List,
          Box } from '@mui/material'
 import BrushIcon from '@mui/icons-material/Brush'
@@ -11,6 +12,7 @@ import { ListItemSlider,
          ListItemCheckbox,
          ListItemColorInput } from 'components/atoms/StyledControllers'
 import { uiStoreInstance } from 'store/ui'
+import { rubikAnimationStore } from 'store/rubik'
 
 import type { MaterialMenuProps } from 'interfaces/components'
 
@@ -44,7 +46,7 @@ const FlexFadeInList = styled(List)<{ $isFirst?: boolean }>(({ $isFirst, theme }
     },
 }));
 
-const MaterialMenu = memo(({
+const MaterialMenu = observer(({
     geometry,
     material,
     light,
@@ -53,7 +55,8 @@ const MaterialMenu = memo(({
     controllerStyles
 }: MaterialMenuProps
 ) => {
-    const { rotation: geometryRotation } = geometry.config;
+    const { rotation: geometryRotation,
+            cubesInSide } = geometry.config;
     const { color } = material.config;
     const { intensity,
             brightness,
@@ -61,7 +64,9 @@ const MaterialMenu = memo(({
             elevation,
             binding } = light.config;
     const { setColor } = material.controllers;
-    const { setPrimaryColor } = uiStoreInstance;
+    const { setPrimaryColor, isRubikStyle, toggleRubikStyle, isLightTheme, toggleTheme } = uiStoreInstance;
+    const { isLooping, toggleLoop } = rubikAnimationStore;
+    const cubesTotal = 3 * cubesInSide - 3;
     const { setIntensity,
             setBrightness,
             setRotation,
@@ -72,6 +77,20 @@ const MaterialMenu = memo(({
         setColor(newValue)
         setPrimaryColor(newValue)
     },[]);
+    const handleRubikToggle = useCallback(() => {
+        toggleRubikStyle()
+    },[]);
+    const handleLoopToggle = useCallback(() => {
+        toggleLoop()
+    },[]);
+    const handleThemeToggle = useCallback(() => {
+        toggleTheme()
+    },[]);
+
+    useEffect(() => {
+        if(isRubikStyle && isLooping)
+            rubikAnimationStore.startLoop(cubesTotal)
+    },[ isRubikStyle, isLooping, cubesTotal ]);
     const handleElevationChange = useCallback((_e: any, value: number | number[]) => {
         setElevation(value as number)
     },[]);
@@ -91,6 +110,22 @@ const MaterialMenu = memo(({
         >
             <FlexContainer>
                 <FlexFadeInList $isFirst>
+
+                    <ListItemCheckbox
+                        label='Rubik stickers'
+                        align='center'
+                        checked={ isRubikStyle }
+                        onChange={ handleRubikToggle }
+                    />
+
+                    { isRubikStyle && (
+                        <ListItemCheckbox
+                            label='Endless shuffle & solve'
+                            align='center'
+                            checked={ isLooping }
+                            onChange={ handleLoopToggle }
+                        />
+                    )}
 
                     <ListItemColorInput
                         label='Color'
@@ -123,6 +158,13 @@ const MaterialMenu = memo(({
                         min={ 0 }
                         max={ 25 }
                         step={ 0.5 }
+                    />
+
+                    <ListItemCheckbox
+                        label='Dark theme'
+                        align='center'
+                        checked={ !isLightTheme }
+                        onChange={ handleThemeToggle }
                     />
 
                 </FlexFadeInList>
