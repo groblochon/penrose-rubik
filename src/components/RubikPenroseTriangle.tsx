@@ -48,23 +48,20 @@ const RubikTriangle = memo(({
 
     useAutoRotation()
 
-    // Corner cubes are rendered once per adjoining side: group them under
-    // one sequence index so they animate as a single cube around the triangle
+    // Corner positions are shared by two sides of the package's triangle:
+    // render only one cube per unique position, indexed along the path
     const cubePlacements = useMemo(() => {
-        const positionIndices = new Map<string, number>(),
+        const seenPositions = new Set<string>(),
               placements: Array<{ key: string, x: number, y: number, index: number }> = []
 
         cubeCenters.forEach(line => line.forEach(({ x, y }) => {
             const key = x + '|' + y
 
-            let sequenceIndex = positionIndices.get(key)
+            if(seenPositions.has(key))
+                return
 
-            if(sequenceIndex === undefined) {
-                sequenceIndex = positionIndices.size
-                positionIndices.set(key, sequenceIndex)
-            }
-
-            placements.push({ key, x, y, index: sequenceIndex })
+            seenPositions.add(key)
+            placements.push({ key, x, y, index: placements.length })
         }))
 
         return placements

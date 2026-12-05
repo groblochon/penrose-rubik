@@ -20,18 +20,18 @@ class RubikAnimationStore {
         makeAutoObservable(this)
     }
 
-    startLoop(totalCubes: number) {
+    // Arrow properties: stay bound when destructured in components
+    startLoop = (totalCubes: number) => {
         this.totalCubes = totalCubes
         this.solvedIndex = null
         this.nextToSolve = 0
     }
 
-    // Arrow property: stays bound when destructured in components
     toggleLoop = () => {
         this.isLooping = !this.isLooping
     }
 
-    completeSolve(index: number) {
+    completeSolve = (index: number) => {
         this.solvedIndex = index
 
         if(this.totalCubes > 0)

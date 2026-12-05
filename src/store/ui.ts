@@ -26,7 +26,7 @@ class UIStore {
         this.theme.palette.primary = color
     }
 
-    toggleRubikStyle() {
+    toggleRubikStyle = () => {
         this.isRubikStyle = !this.isRubikStyle
     }
 }
