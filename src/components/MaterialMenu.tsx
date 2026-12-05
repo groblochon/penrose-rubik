@@ -64,7 +64,7 @@ const MaterialMenu = observer(({
             elevation,
             binding } = light.config;
     const { setColor } = material.controllers;
-    const { setPrimaryColor, isRubikStyle, toggleRubikStyle } = uiStoreInstance;
+    const { setPrimaryColor, isRubikStyle, toggleRubikStyle, isLightTheme, toggleTheme } = uiStoreInstance;
     const { isLooping, toggleLoop } = rubikAnimationStore;
     const cubesTotal = 3 * cubesInSide - 3;
     const { setIntensity,
@@ -82,6 +82,9 @@ const MaterialMenu = observer(({
     },[]);
     const handleLoopToggle = useCallback(() => {
         toggleLoop()
+    },[]);
+    const handleThemeToggle = useCallback(() => {
+        toggleTheme()
     },[]);
 
     useEffect(() => {
@@ -155,6 +158,13 @@ const MaterialMenu = observer(({
                         min={ 0 }
                         max={ 25 }
                         step={ 0.5 }
+                    />
+
+                    <ListItemCheckbox
+                        label='Dark theme'
+                        align='center'
+                        checked={ !isLightTheme }
+                        onChange={ handleThemeToggle }
                     />
 
                 </FlexFadeInList>

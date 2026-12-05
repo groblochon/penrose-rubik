@@ -18,7 +18,7 @@ class UIStore {
         return this.theme.type === ThemeEnum.light
     }
 
-    toggleTheme() {
+    toggleTheme = () => {
         this.theme = this.isLightTheme ? darkTheme : lightTheme
     }
 
