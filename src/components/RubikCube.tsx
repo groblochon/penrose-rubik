@@ -1,4 +1,5 @@
 import { useCallback,
+         useEffect,
          useMemo,
          useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -76,7 +77,7 @@ const RubikCube = ({
         if(!engine)
             return
 
-        engine.update(delta, spinner, {
+        engine.update(delta, {
             holdsToken: rubikAnimationStore.nextToSolve === index,
             isSolvedShown: rubikAnimationStore.solvedIndex === index,
             paused: !rubikAnimationStore.isLooping,
@@ -91,6 +92,10 @@ const RubikCube = ({
 
     const rotationY = isInverted ? -cubeRotationY : cubeRotationY
 
+    useEffect(() => {
+        engine?.setRenderOrder(order)
+    },[ engine, order ])
+
     return (
         <group {...{
             ref: groupRef,
@@ -100,9 +105,7 @@ const RubikCube = ({
         }}>
             <group ref={ spinnerRef }>
                 { engine
-                    ?   engine.cubies.map(cubie => (
-                            <primitive key={ cubie.uuid } object={ cubie } renderOrder={ order }/>
-                        ))
+                    ?   <primitive object={ engine.root }/>
                     :   arraify(cubeGeometry).map((slicedGeometry, idx) => (
                             <mesh key={ 'face-group_' + idx } {...{
                                 geometry: slicedGeometry,

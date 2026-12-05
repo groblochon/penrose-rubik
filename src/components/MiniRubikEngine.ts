@@ -55,6 +55,9 @@ const snapToGrid = (value: number, step: number) => Math.round(value / step) * s
 // then detached with its rubikPosition updated. Every cube shuffles
 // on its own; the designated cube replays its moves backwards to resolve.
 class MiniRubikEngine {
+    // R3F mounts this single root; the engine re-parents cubies and pivot
+    // strictly inside it, so React never sees an object being moved around
+    readonly root = new THREE.Group()
     readonly cubies: THREE.Mesh[] = []
 
     private readonly step: number
@@ -86,22 +89,32 @@ class MiniRubikEngine {
                     )
                     cubie.userData.rubikPosition = cubie.position.clone()
 
+                    this.root.add(cubie)
                     this.cubies.push(cubie)
                 }
             }
         }
+
+        this.root.add(this.pivot)
+    }
+
+    setRenderOrder(order: number) {
+        this.root.renderOrder = order
+        this.cubies.forEach(cubie => {
+            cubie.renderOrder = order
+        })
     }
 
     // Returns true when a move has just completed
-    update(delta: number, spinner: THREE.Group, control: EngineControl): boolean {
+    update(delta: number, control: EngineControl): boolean {
         if(this.active) {
-            this.advance(delta, spinner)
+            this.advance(delta)
 
             return false
         }
 
         if(this.queue.length) {
-            this.startMove(spinner)
+            this.startMove()
 
             return false
         }
@@ -158,16 +171,13 @@ class MiniRubikEngine {
         }
     }
 
-    private startMove(spinner: THREE.Group) {
+    private startMove() {
         const move = this.queue.shift()!
 
         this.active = move
 
         this.pivot.rotation.set(0, 0, 0)
         this.pivot.updateMatrixWorld()
-
-        if(this.pivot.parent !== spinner)
-            spinner.add(this.pivot)
 
         const layerCoord = move.layer * this.step
 
@@ -179,7 +189,7 @@ class MiniRubikEngine {
         })
     }
 
-    private advance(delta: number, spinner: THREE.Group) {
+    private advance(delta: number) {
         const move = this.active!,
               speed = move.record ? SHUFFLE_TURN_SPEED : this.resolveSpeed
 
@@ -189,7 +199,7 @@ class MiniRubikEngine {
 
         if(overshoot >= 0) {
             this.pivot.rotation[move.axis] = move.direction * LAYER_TURN
-            this.finishMove(spinner)
+            this.finishMove()
 
             if(move.record)
                 this.completedStack.push({
@@ -202,13 +212,13 @@ class MiniRubikEngine {
         }
     }
 
-    private finishMove(spinner: THREE.Group) {
+    private finishMove() {
         this.pivot.updateMatrixWorld()
 
         const attachedCubies = [ ...this.pivot.children ] as THREE.Mesh[]
 
         attachedCubies.forEach(cubie => {
-            spinner.attach(cubie)
+            this.root.attach(cubie)
 
             cubie.position.set(
                 snapToGrid(cubie.position.x, this.step),
