@@ -26,7 +26,8 @@ class RubikAnimationStore {
         this.nextToSolve = 0
     }
 
-    toggleLoop() {
+    // Arrow property: stays bound when destructured in components
+    toggleLoop = () => {
         this.isLooping = !this.isLooping
     }
 

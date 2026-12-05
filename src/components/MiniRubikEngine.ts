@@ -3,9 +3,10 @@ import * as THREE from 'three'
 import type { RubikLayerMove } from 'store/rubik'
 
 
-// Vivid palette of the Rubik's-penrose logo, assigned like a real
-// Rubik's cube: [red, orange] on X, [white, yellow] on Y, [green, blue] on Z
-const RUBIK_FACE_COLORS = [0xFF0000, 0xFF8C00, 0xFFFFFF, 0xFFFF00, 0x00FF00, 0x0000FF]
+// Vivid palette of the Rubik's-penrose logo. The camera-facing faces of a
+// solved cube are +Y (white, top), +Z (red, right) and -X (blue, left),
+// matching the logo; opposites keep the real-cube scheme
+const RUBIK_FACE_COLORS = [0xFF8C00, 0x0000FF, 0xFFFFFF, 0xFFFF00, 0xFF0000, 0x00FF00]
 
 const CUBIES_PER_SIDE = 3
 const CUBIE_GAP_RATIO = 0.08
